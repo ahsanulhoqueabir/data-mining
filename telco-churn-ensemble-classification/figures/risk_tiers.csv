@@ -1,0 +1,4 @@
+risk_tier,customers,actual_churn_rate
+Low,929,0.117
+Medium,266,0.414
+High,214,0.724

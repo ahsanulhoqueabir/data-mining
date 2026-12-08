@@ -1,0 +1,437 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+\definecolor{jnublue}{RGB}{31,56,100}
+\definecolor{codebg}{RGB}{248,248,248}
+\hypersetup{colorlinks=true,linkcolor=jnublue,urlcolor=jnublue,citecolor=jnublue}
+
+\lstset{
+  language=Python, basicstyle=\ttfamily\scriptsize, backgroundcolor=\color{codebg},
+  keywordstyle=\color{blue!70!black}\bfseries, commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{red!60!black}, numbers=left, numberstyle=\tiny\color{gray},
+  frame=single, rulecolor=\color{gray!40}, breaklines=true, showstringspaces=false,
+  tabsize=4, columns=fullflexible, keepspaces=true
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CSE-4107: Data Mining and Machine Learning}
+\rhead{\small Ensemble Classification -- Telco Churn}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+\sloppy
+
+% ---------- Cover page ----------
+\begin{titlepage}
+\centering
+\vspace*{0.5cm}
+{\LARGE\bfseries Jagannath University, Dhaka-1100\par}
+\vspace{0.3cm}
+{\large Department of Computer Science and Engineering\par}
+\vspace{1.2cm}
+{\large\bfseries Course Code: CSE-4107\par}
+{\large Course Title: Data Mining and Machine Learning\par}
+\vspace{1.5cm}
+\rule{\linewidth}{1pt}\par\vspace{0.4cm}
+{\huge\bfseries\color{jnublue} Ensemble Classification Using the\\[0.2cm] Telco Customer Churn Dataset\par}
+\vspace{0.3cm}
+{\large Bagging, Boosting, Voting and Stacking for Customer Attrition Prediction\par}
+\vspace{0.4cm}\rule{\linewidth}{1pt}\par
+\vspace{0.6cm}
+{\Large Assignment Report\par}
+\vfill
+\begin{minipage}[t]{0.49\textwidth}
+\raggedright
+{\large\bfseries Submitted To\par}\vspace{0.2cm}
+Dr. Md Manowarul Islam\\
+Professor\\
+Dept. of Computer Science and Engineering\\
+Jagannath University, Dhaka-1100
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\raggedleft
+{\large\bfseries Submitted By\par}\vspace{0.2cm}
+MD. Ahsanul Hoque Abir\\
+Student ID: B210305040\\
+Dept. of Computer Science and Engineering\\
+Jagannath University, Dhaka-1100
+\end{minipage}
+\vfill
+{\large\bfseries Date of Submission: 15 December 2026\par}
+\vspace*{0.5cm}
+\end{titlepage}
+
+% ---------- Front matter ----------
+\pagenumbering{roman}
+\begin{abstract}
+\noindent
+Customer churn is one of the most costly problems for telecom operators. This report builds, tunes and compares ensemble
+learning methods for predicting churn on the IBM Telco Customer Churn dataset (7,043 customers, 20 predictors).
+A fully grown Decision Tree serves as the baseline and is compared with two bagging ensembles (Bagging Classifier and
+Random Forest), two boosting ensembles (AdaBoost and Gradient Boosting) and two meta-ensembles (Soft Voting and
+Stacking) built from Logistic Regression, Random Forest and Gradient Boosting. XGBoost and HistGradientBoosting are
+also evaluated as an optional bonus. Every ensemble outperforms the baseline: test accuracy rises from 72.6\% to about
+80\% and ROC-AUC from 0.646 to 0.845. The Soft Voting ensemble achieves the best accuracy (0.7999), recall (0.5294)
+and F1-Score (0.5841), and the Stacking ensemble the best ROC-AUC (0.8448). Tenure, contract type and fiber-optic
+internet service are the strongest churn drivers. Ranking customers by predicted churn probability isolates a
+high-risk group in which 72\% of customers actually churn.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ---------- 1 Introduction ----------
+\section{Introduction}
+\subsection{Background}
+Churn (customer attrition) happens when a subscriber leaves a service provider. Acquiring a new customer typically costs
+several times more than keeping an existing one, so telecom operators invest heavily in predicting which customers are
+about to leave. Single models such as decision trees are easy to interpret but unstable: small changes in the data
+produce very different trees. \emph{Ensemble learning} combines many models to produce more accurate and more stable
+predictions.
+
+\subsection{Objective}
+The objective of this assignment is to build, tune and compare ensemble learning methods (Bagging, Boosting and
+Voting/Stacking classifiers) on the Telco Customer Churn dataset to predict customer attrition, and to evaluate how
+combining multiple learners improves predictive stability over a single model.
+
+\subsection{Tools}
+All experiments were carried out in Python~3 in a Google Colab-compatible Jupyter Notebook, using
+\texttt{pandas}, \texttt{numpy}, \texttt{scikit-learn}, \texttt{xgboost}, \texttt{matplotlib} and \texttt{seaborn}.
+Every stochastic component uses \texttt{random\_state=42}, so all results are reproducible.
+
+% ---------- 2 Dataset ----------
+\section{Dataset Description (Task 1)}
+The dataset (\texttt{WA\_Fn-UseC\_-Telco-Customer-Churn.csv}, IBM Sample Data, Kaggle) was loaded with
+\texttt{pandas.read\_csv}. It contains \textbf{7,043 samples} and \textbf{21 columns}: 20 features plus the binary target
+\texttt{Churn}. Table~\ref{tab:features} groups the columns.
+
+\begin{table}[H]
+\centering
+\caption{Feature groups and data types of the Telco dataset}
+\label{tab:features}
+\begin{tabular}{>{\raggedright}p{2.6cm} p{8.6cm} p{2.6cm}}
+\toprule
+\textbf{Group} & \textbf{Columns} & \textbf{Data type} \\
+\midrule
+Identifier & customerID & object \\
+Demographic & gender, SeniorCitizen, Partner, Dependents & object / int64 \\
+Account & tenure, Contract, PaperlessBilling, PaymentMethod, MonthlyCharges, TotalCharges & int64 / float64 / object \\
+Services & PhoneService, MultipleLines, InternetService, OnlineSecurity, OnlineBackup, DeviceProtection,
+TechSupport, StreamingTV, StreamingMovies & object \\
+Target & Churn (Yes / No) & object \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Only \texttt{SeniorCitizen} and \texttt{tenure} (int64) and \texttt{MonthlyCharges} (float64) are numeric.
+\texttt{TotalCharges} should be numeric but is stored as text, for the reason explained in Section~\ref{sec:eda}.
+
+% ---------- 3 EDA ----------
+\section{Exploratory Data Analysis (Task 2)}\label{sec:eda}
+\subsection{Data quality}
+\begin{itemize}[noitemsep]
+  \item \textbf{Missing values:} \texttt{isnull()} reports zero NaN values, which is misleading.
+  \item \textbf{Hidden whitespace:} 11 entries of \texttt{TotalCharges} contain only a space character. All 11 customers
+        have \texttt{tenure = 0}: they joined in the current month and have not yet been billed.
+  \item \textbf{Duplicates:} every \texttt{customerID} is unique, so there are no duplicate records. With the ID removed,
+        22 rows share identical attributes; they belong to different customers with simple, common profiles and were kept.
+\end{itemize}
+
+\subsection{Target distribution}
+Of the 7,043 customers, 5,174 (73.46\%) stayed and 1,869 churned. The \textbf{churn rate is 26.54\%} (imbalance
+ratio 2.77:1, Figure~\ref{fig:target}). Because this moderate imbalance makes accuracy alone misleading, precision,
+recall, F1-Score and ROC-AUC are reported for every model.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\textwidth]{churn_distribution.png}
+\caption{Class distribution of the target variable \texttt{Churn}}
+\label{fig:target}
+\end{figure}
+
+\subsection{Numerical features}
+Figure~\ref{fig:num} shows the distributions of \texttt{tenure}, \texttt{MonthlyCharges} and \texttt{TotalCharges},
+split by churn. \texttt{tenure} is bimodal, with many brand-new customers and many long-term customers, and churners
+have much shorter tenure. Churners also pay higher monthly charges, concentrated between \$70 and \$100.
+\texttt{TotalCharges} is right-skewed (skewness 0.96).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{numeric_distributions.png}
+\caption{Histograms (top) and boxplots (bottom) of tenure, MonthlyCharges and TotalCharges by churn}
+\label{fig:num}
+\end{figure}
+
+\subsection{Churn by contract type and internet service}
+Figure~\ref{fig:grouped} and Table~\ref{tab:rates} compare churn rates across \texttt{Contract} and
+\texttt{InternetService}. Month-to-month customers churn 15 times more often than two-year customers, and fiber-optic
+users churn more than twice as often as DSL users.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{churn_by_contract_internet.png}
+\caption{Grouped bar charts of churn rate by Contract and InternetService}
+\label{fig:grouped}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Churn rate by contract type and internet service}
+\label{tab:rates}
+\begin{tabular}{lr@{\hspace{2cm}}lr}
+\toprule
+\textbf{Contract} & \textbf{Churn rate} & \textbf{InternetService} & \textbf{Churn rate} \\
+\midrule
+Month-to-month & 42.71\% & DSL & 18.96\% \\
+One year & 11.27\% & Fiber optic & 41.89\% \\
+Two year & 2.83\% & No & 7.40\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------- 4 Preprocessing ----------
+\section{Data Preprocessing (Task 3)}
+\begin{enumerate}[noitemsep]
+  \item \textbf{Drop \texttt{customerID}}: it is a unique identifier with no predictive value.
+  \item \textbf{Convert \texttt{TotalCharges}} with \texttt{pd.to\_numeric(..., errors='coerce')}, which turns the 11
+        blank strings into NaN.
+  \item \textbf{Impute 0}: because these customers have zero tenure and have never been billed, their true total charge is
+        zero. Imputing 0 keeps all 7,043 customers and adds no artificial information.
+  \item \textbf{Encode the target}: \texttt{Churn}: No $\rightarrow$ 0, Yes $\rightarrow$ 1.
+  \item \textbf{One-hot encoding}: \texttt{pd.get\_dummies(..., drop\_first=True)} applied to the 15 categorical
+        predictors, giving a feature matrix of $7{,}043 \times 30$.
+  \item \textbf{Stratified split}: \texttt{train\_test\_split(test\_size=0.2, stratify=y, random\_state=42)}, giving
+        5,634 training and 1,409 test samples, both with a 26.54\% churn rate.
+\end{enumerate}
+
+\subsection{Why tree ensembles do not need scaling but some base learners do}
+Tree-based models (Decision Tree, Random Forest, AdaBoost, Gradient Boosting) split on one feature at a time using
+threshold rules such as \texttt{tenure} $\le 17.5$. Any monotonic rescaling preserves the ordering of the values, so it
+produces exactly the same partitions and predictions: feature scale is irrelevant to them. Distance-based learners
+(KNN, RBF-SVM) compute Euclidean distances in which large-range features such as \texttt{TotalCharges} (up to
+$\approx 8{,}700$) would dominate 0/1 dummy variables. Gradient-based, regularised learners (Logistic Regression,
+neural networks) suffer from ill-conditioned optimisation, and an L2 penalty treats differently scaled coefficients
+unequally. Inside a Voting or Stacking ensemble each base learner keeps its own needs. Logistic Regression is therefore
+wrapped in \texttt{make\_pipeline(StandardScaler(), LogisticRegression())}, so the scaler is fitted only on training
+data (no leakage) while the tree members use raw features.
+
+% ---------- 5 Methodology ----------
+\section{Methodology (Tasks 4--6)}
+\subsection{Baseline and bagging ensembles}
+\begin{itemize}[noitemsep]
+  \item \textbf{Decision Tree (baseline)}: \texttt{DecisionTreeClassifier(random\_state=42)}, grown to full depth.
+  \item \textbf{Bagging Classifier}: 100 decision trees, each trained on a bootstrap sample; predictions are averaged.
+  \item \textbf{Random Forest}: 100 bootstrap trees that additionally consider a random subset of features at each split.
+\end{itemize}
+For $B$ models with individual variance $\sigma^2$ and pairwise correlation $\rho$, the variance of their average is
+\begin{equation}
+\operatorname{Var}\Big(\frac{1}{B}\sum_{b=1}^{B} f_b\Big) = \rho\,\sigma^2 + \frac{1-\rho}{B}\,\sigma^2 ,
+\end{equation}
+so bagging removes the second term, and Random Forest additionally lowers $\rho$ by de-correlating the trees.
+
+\subsection{Boosting ensembles}
+\begin{itemize}[noitemsep]
+  \item \textbf{AdaBoost} (\texttt{n\_estimators=100, learning\_rate=0.5}): decision stumps trained sequentially, with
+        misclassified samples re-weighted after each round.
+  \item \textbf{Gradient Boosting} (\texttt{n\_estimators=100, learning\_rate=0.1, max\_depth=3}): each new shallow tree
+        is fitted to the negative gradient (residual) of the log-loss of the current ensemble.
+  \item \textbf{Bonus}: XGBoost (100 trees, depth 3, learning rate 0.1) and HistGradientBoosting (100 iterations).
+\end{itemize}
+
+\subsection{Voting and Stacking meta-ensembles}
+Both meta-ensembles combine three diverse model families: Logistic Regression (in a \texttt{StandardScaler} pipeline),
+Random Forest and Gradient Boosting. \textbf{Soft Voting} averages the three predicted churn probabilities.
+\textbf{Stacking} trains a Logistic Regression meta-learner on 5-fold out-of-fold probabilities of the base models.
+The learned meta-weights were 3.07 (LR), 0.32 (RF) and 2.32 (GB), so the meta-learner relied mostly on the linear model
+and on Gradient Boosting. Both ensembles were fitted on \texttt{X\_train} and produced probability predictions on
+\texttt{X\_test}.
+
+% ---------- 6 Results ----------
+\section{Results and Evaluation (Task 7)}
+\subsection{Training vs.\ testing accuracy}
+\begin{table}[H]
+\centering
+\caption{Training and testing accuracy (gap indicates overfitting)}
+\label{tab:traintest}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{Train Acc.} & \textbf{Test Acc.} & \textbf{Gap} \\
+\midrule
+Decision Tree (Baseline) & 0.9980 & 0.7260 & 0.2720 \\
+Bagging Classifier & 0.9980 & 0.7821 & 0.2159 \\
+Random Forest & 0.9980 & 0.7850 & 0.2131 \\
+AdaBoost & 0.7993 & 0.7892 & 0.0100 \\
+Gradient Boosting & 0.8252 & 0.7984 & 0.0267 \\
+Soft Voting Ensemble & 0.9010 & 0.7999 & 0.1011 \\
+Stacking Ensemble & 0.8282 & 0.7991 & 0.0290 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{bagging_train_vs_test.png}
+\caption{Training vs.\ testing accuracy of the single tree and the bagging ensembles}
+\label{fig:bagging}
+\end{figure}
+
+The single Decision Tree memorises the training set (99.8\%) but generalises poorly (72.6\%), a typical high-variance
+model. Bagging and Random Forest keep the near-perfect training fit, because their members are unpruned trees, but raise
+test accuracy by about 6 percentage points by averaging out the individual trees' variance. Boosting models built from
+shallow learners show almost no overfitting (gaps of 0.01--0.03).
+
+\subsection{Model comparison}
+\begin{table}[H]
+\centering
+\caption{Test-set performance of all models (best value per column in bold)}
+\label{tab:results}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{ROC-AUC} \\
+\midrule
+Decision Tree (Baseline) & 0.7260 & 0.4838 & 0.4786 & 0.4812 & 0.6465 \\
+Bagging Classifier & 0.7821 & 0.6084 & 0.5027 & 0.5505 & 0.8180 \\
+Random Forest & 0.7850 & 0.6179 & 0.4973 & 0.5511 & 0.8253 \\
+AdaBoost & 0.7892 & 0.6546 & 0.4358 & 0.5233 & 0.8408 \\
+Gradient Boosting & 0.7984 & \textbf{0.6552} & 0.5080 & 0.5723 & 0.8422 \\
+Soft Voting Ensemble & \textbf{0.7999} & 0.6513 & \textbf{0.5294} & \textbf{0.5841} & 0.8437 \\
+Stacking Ensemble & 0.7991 & 0.6512 & 0.5241 & 0.5807 & \textbf{0.8448} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{metric_comparison.png}
+\caption{Test-set metrics of all models}
+\label{fig:metrics}
+\end{figure}
+
+\subsection{ROC curves}
+Figure~\ref{fig:roc} overlays the ROC curves of all models. The unpruned Decision Tree outputs almost only 0/1
+probabilities, so its curve is a single bend (AUC 0.646). All ensembles lie well above it (AUC 0.818--0.845), and the
+Voting and Stacking meta-ensembles are marginally the highest.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{roc_curves.png}
+\caption{Overlaid ROC curves of the baseline and all ensemble models}
+\label{fig:roc}
+\end{figure}
+
+\subsection{Bonus: XGBoost and HistGradientBoosting}
+\begin{table}[H]
+\centering
+\caption{Speed and accuracy of modern gradient-boosting implementations}
+\label{tab:bonus}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Test Acc.} & \textbf{F1-Score} & \textbf{ROC-AUC} & \textbf{Train time (s)} \\
+\midrule
+Gradient Boosting (scikit-learn) & 0.7984 & 0.5723 & 0.8422 & $\approx$0.56 \\
+XGBoost & 0.7991 & 0.5757 & 0.8451 & $\approx$0.05 \\
+HistGradientBoosting & 0.7885 & 0.5656 & 0.8330 & $\approx$0.24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\noindent Accuracy is practically identical, but XGBoost trained about ten times faster and HistGradientBoosting about
+twice as fast as the classic implementation, thanks to histogram-based split finding and multi-threading. Absolute
+times vary slightly between machines.
+
+\subsection{Feature importance}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{feature_importance.png}
+\caption{Top 10 feature importances of the Gradient Boosting and Random Forest models}
+\label{fig:imp}
+\end{figure}
+Gradient Boosting ranks \texttt{tenure}, \texttt{InternetService\_Fiber optic}, \texttt{PaymentMethod\_Electronic check},
+\texttt{Contract\_Two year} and \texttt{TotalCharges} highest. Random Forest's impurity-based importance favours
+continuous features with many split points (\texttt{TotalCharges}, \texttt{tenure}, \texttt{MonthlyCharges}), which is
+also why weak features such as \texttt{gender\_Male} appear in its top 10.
+
+% ---------- 7 Conclusion ----------
+\section{Conclusion}
+\begin{itemize}
+  \item \textbf{Ensembles vs.\ baseline.} Every ensemble outperformed the single Decision Tree on every metric. Accuracy
+        rose from 0.726 to about 0.80, F1 from 0.481 to 0.584, and ROC-AUC from 0.646 to 0.845. The Soft Voting
+        ensemble (best accuracy, recall and F1) and the Stacking ensemble (best ROC-AUC) performed best, which confirms
+        that combining diverse model families yields the most stable predictions.
+  \item \textbf{Variance vs.\ bias trade-off.} Bagging and Random Forest reduced variance: test accuracy improved by
+        about 6 points over the tree, while training accuracy stayed at 99.8\% because their members are deep trees.
+        AdaBoost and Gradient Boosting reduced bias with sequential shallow learners. They reached equal or better test
+        accuracy (0.789--0.798) with train-test gaps of only 0.01--0.03. AdaBoost was the most conservative model,
+        with high precision (0.655) but the lowest recall (0.436).
+  \item \textbf{Top churn drivers.} (1) \emph{Tenure}: new customers are by far the most likely to leave.
+        (2) \emph{Contract type}: month-to-month customers churn at 42.7\% vs.\ 2.8\% on two-year contracts.
+        (3) \emph{Fiber-optic internet service}: these customers churn at 41.9\%. Electronic-check payment and high
+        monthly charges follow.
+  \item \textbf{Business use.} Ranking test customers by the Stacking ensemble's churn probability gives three tiers
+        (Table~\ref{tab:tiers}). The high-risk tier contains only 15\% of customers, and 72\% of them actually churn.
+        A retention team can focus its limited budget on this group with proactive offers: discounted upgrades from
+        month-to-month to one- or two-year contracts, loyalty discounts or free OnlineSecurity/TechSupport for
+        fiber-optic subscribers, and incentives to move from electronic checks to automatic payment. Cheaper actions
+        such as e-mails or satisfaction surveys suit the medium tier. The 0.5 decision threshold can also be lowered to
+        raise recall when losing a customer costs more than the retention offer.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Churn-risk tiers on the test set (Stacking ensemble probabilities)}
+\label{tab:tiers}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Risk tier} & \textbf{Predicted probability} & \textbf{Customers} & \textbf{Actual churn rate} \\
+\midrule
+High & $> 0.6$ & 214 & 72.4\% \\
+Medium & $0.3$--$0.6$ & 266 & 41.4\% \\
+Low & $< 0.3$ & 929 & 11.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------- References ----------
+\begin{thebibliography}{9}
+\bibitem{ibm} IBM, ``Telco Customer Churn,'' IBM Sample Data Sets; Kaggle mirror: \url{https://www.kaggle.com/datasets/blastchar/telco-customer-churn}.
+\bibitem{breiman96} L. Breiman, ``Bagging predictors,'' \emph{Machine Learning}, vol. 24, no. 2, pp. 123--140, 1996.
+\bibitem{breiman01} L. Breiman, ``Random forests,'' \emph{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{freund} Y. Freund and R. E. Schapire, ``A decision-theoretic generalization of on-line learning and an application to boosting,'' \emph{J. Computer and System Sciences}, vol. 55, no. 1, pp. 119--139, 1997.
+\bibitem{friedman} J. H. Friedman, ``Greedy function approximation: A gradient boosting machine,'' \emph{Annals of Statistics}, vol. 29, no. 5, pp. 1189--1232, 2001.
+\bibitem{wolpert} D. H. Wolpert, ``Stacked generalization,'' \emph{Neural Networks}, vol. 5, no. 2, pp. 241--259, 1992.
+\bibitem{xgb} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. ACM SIGKDD}, 2016, pp. 785--794.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+% ---------- Appendix ----------
+\clearpage
+\appendix
+\section{Source Code}
+The complete Python code, exported from the Jupyter notebook \texttt{telco\_churn\_ensemble\_classification.ipynb}
+(also available as \texttt{scripts/telco\_churn\_ensemble\_classification.py}), is listed below.
+\textbf{Input:} \texttt{data/WA\_Fn-UseC\_-Telco-Customer-Churn.csv}. \textbf{Output:} the tables and figures reported
+above (all figures are saved in \texttt{figures/}).
+\lstinputlisting{../scripts/telco_churn_ensemble_classification.py}
+
+\end{document}

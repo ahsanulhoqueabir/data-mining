@@ -1,0 +1,4 @@
+Model,Accuracy (unscaled),Accuracy (scaled)
+Logistic Regression,0.8361,0.8197
+K-Nearest Neighbors,0.623,0.7869
+Random Forest (Baseline),0.7213,0.7541
