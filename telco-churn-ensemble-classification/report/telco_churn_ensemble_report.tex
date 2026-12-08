@@ -1,83 +1,91 @@
 \documentclass[11pt,a4paper]{article}
 
 % ---------- Packages ----------
-\usepackage[margin=2.5cm]{geometry}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs}
 \usepackage{array}
 \usepackage{float}
 \usepackage{caption}
-\usepackage{xcolor}
-\usepackage{listings}
 \usepackage{fancyhdr}
 \usepackage{enumitem}
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 
-\graphicspath{{../figures/}}
-\definecolor{jnublue}{RGB}{31,56,100}
-\definecolor{codebg}{RGB}{248,248,248}
-\hypersetup{colorlinks=true,linkcolor=jnublue,urlcolor=jnublue,citecolor=jnublue}
+\graphicspath{{../figures/}{./}}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.3}
+\setlength{\arrayrulewidth}{0.5pt}
 
-\lstset{
-  language=Python, basicstyle=\ttfamily\scriptsize, backgroundcolor=\color{codebg},
-  keywordstyle=\color{blue!70!black}\bfseries, commentstyle=\color{green!45!black}\itshape,
-  stringstyle=\color{red!60!black}, numbers=left, numberstyle=\tiny\color{gray},
-  frame=single, rulecolor=\color{gray!40}, breaklines=true, showstringspaces=false,
-  tabsize=4, columns=fullflexible, keepspaces=true
-}
-
+% ---------- Header and footer (every page) ----------
 \pagestyle{fancy}
 \fancyhf{}
-\lhead{\small CSE-4107: Data Mining and Machine Learning}
-\rhead{\small Ensemble Classification -- Telco Churn}
+\lhead{\small Data Mining and Machine Learning}
+\rhead{\small Ahsanul Hoque Abir}
 \cfoot{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \lhead{\small Data Mining and Machine Learning}
+  \rhead{\small Ahsanul Hoque Abir}
+  \cfoot{\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}}
+\fancypagestyle{cover}{%
+  \fancyhf{}
+  \lhead{\small Data Mining and Machine Learning}
+  \rhead{\small Ahsanul Hoque Abir}
+  \renewcommand{\headrulewidth}{0.4pt}}
 
 \begin{document}
 \sloppy
 
 % ---------- Cover page ----------
 \begin{titlepage}
+\thispagestyle{cover}
 \centering
-\vspace*{0.5cm}
-{\LARGE\bfseries Jagannath University, Dhaka-1100\par}
-\vspace{0.3cm}
+\vspace*{0.6cm}
+\includegraphics[width=3.4cm]{jnu_logo.png}\par
+\vspace{0.7cm}
+{\fontsize{24}{28}\selectfont\scshape Jagannath University\par}
+\vspace{0.25cm}
 {\large Department of Computer Science and Engineering\par}
-\vspace{1.2cm}
-{\large\bfseries Course Code: CSE-4107\par}
-{\large Course Title: Data Mining and Machine Learning\par}
-\vspace{1.5cm}
-\rule{\linewidth}{1pt}\par\vspace{0.4cm}
-{\huge\bfseries\color{jnublue} Ensemble Classification Using the\\[0.2cm] Telco Customer Churn Dataset\par}
-\vspace{0.3cm}
-{\large Bagging, Boosting, Voting and Stacking for Customer Attrition Prediction\par}
-\vspace{0.4cm}\rule{\linewidth}{1pt}\par
-\vspace{0.6cm}
-{\Large Assignment Report\par}
+\vspace{0.1cm}
+{\normalsize Dhaka-1100, Bangladesh\par}
+
+\vspace{2.6cm}
+{\small\scshape A\,s\,s\,i\,g\,n\,m\,e\,n\,t\quad R\,e\,p\,o\,r\,t\par}
+\vspace{0.5cm}
+{\fontsize{25}{32}\selectfont\bfseries Ensemble Classification Using the\\[0.15cm] Telco Customer Churn Dataset\par}
+\vspace{0.9cm}
+{\large CSE-4107\;\textbar\;Data Mining and Machine Learning\par}
+
 \vfill
-\begin{minipage}[t]{0.49\textwidth}
+\begin{minipage}[t]{0.46\textwidth}
 \raggedright
-{\large\bfseries Submitted To\par}\vspace{0.2cm}
-Dr. Md Manowarul Islam\\
+{\small\scshape Submitted to}\par\vspace{0.25cm}
+{\large\bfseries Dr. Md Manowarul Islam\par}
+\vspace{0.1cm}
 Professor\\
-Dept. of Computer Science and Engineering\\
-Jagannath University, Dhaka-1100
-\end{minipage}\hfill
-\begin{minipage}[t]{0.49\textwidth}
+Department of Computer Science\\ and Engineering\\
+Jagannath University
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.46\textwidth}
 \raggedleft
-{\large\bfseries Submitted By\par}\vspace{0.2cm}
-MD. Ahsanul Hoque Abir\\
+{\small\scshape Submitted by}\par\vspace{0.25cm}
+{\large\bfseries MD. Ahsanul Hoque Abir\par}
+\vspace{0.1cm}
 Student ID: B210305040\\
-Dept. of Computer Science and Engineering\\
-Jagannath University, Dhaka-1100
+Department of Computer Science\\ and Engineering\\
+Jagannath University
 \end{minipage}
-\vfill
-{\large\bfseries Date of Submission: 15 December 2026\par}
-\vspace*{0.5cm}
+
+\vspace{1.8cm}
+{\small\scshape Date of Submission}\par\vspace{0.15cm}
+{\large 15 December 2026\par}
+\vspace*{0.4cm}
 \end{titlepage}
 
 % ---------- Front matter ----------
@@ -131,17 +139,21 @@ The dataset (\texttt{WA\_Fn-UseC\_-Telco-Customer-Churn.csv}, IBM Sample Data, K
 \centering
 \caption{Feature groups and data types of the Telco dataset}
 \label{tab:features}
-\begin{tabular}{>{\raggedright}p{2.6cm} p{8.6cm} p{2.6cm}}
-\toprule
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.6cm}|p{8.6cm}|p{2.6cm}|}
+\hline
 \textbf{Group} & \textbf{Columns} & \textbf{Data type} \\
-\midrule
+\hline
 Identifier & customerID & object \\
+\hline
 Demographic & gender, SeniorCitizen, Partner, Dependents & object / int64 \\
+\hline
 Account & tenure, Contract, PaperlessBilling, PaymentMethod, MonthlyCharges, TotalCharges & int64 / float64 / object \\
+\hline
 Services & PhoneService, MultipleLines, InternetService, OnlineSecurity, OnlineBackup, DeviceProtection,
 TechSupport, StreamingTV, StreamingMovies & object \\
+\hline
 Target & Churn (Yes / No) & object \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -200,14 +212,16 @@ users churn more than twice as often as DSL users.
 \centering
 \caption{Churn rate by contract type and internet service}
 \label{tab:rates}
-\begin{tabular}{lr@{\hspace{2cm}}lr}
-\toprule
+\begin{tabular}{|l|r|l|r|}
+\hline
 \textbf{Contract} & \textbf{Churn rate} & \textbf{InternetService} & \textbf{Churn rate} \\
-\midrule
+\hline
 Month-to-month & 42.71\% & DSL & 18.96\% \\
+\hline
 One year & 11.27\% & Fiber optic & 41.89\% \\
+\hline
 Two year & 2.83\% & No & 7.40\% \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -275,18 +289,24 @@ and on Gradient Boosting. Both ensembles were fitted on \texttt{X\_train} and pr
 \centering
 \caption{Training and testing accuracy (gap indicates overfitting)}
 \label{tab:traintest}
-\begin{tabular}{lccc}
-\toprule
+\begin{tabular}{|l|c|c|c|}
+\hline
 \textbf{Model} & \textbf{Train Acc.} & \textbf{Test Acc.} & \textbf{Gap} \\
-\midrule
+\hline
 Decision Tree (Baseline) & 0.9980 & 0.7260 & 0.2720 \\
+\hline
 Bagging Classifier & 0.9980 & 0.7821 & 0.2159 \\
+\hline
 Random Forest & 0.9980 & 0.7850 & 0.2131 \\
+\hline
 AdaBoost & 0.7993 & 0.7892 & 0.0100 \\
+\hline
 Gradient Boosting & 0.8252 & 0.7984 & 0.0267 \\
+\hline
 Soft Voting Ensemble & 0.9010 & 0.7999 & 0.1011 \\
+\hline
 Stacking Ensemble & 0.8282 & 0.7991 & 0.0290 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -307,18 +327,24 @@ shallow learners show almost no overfitting (gaps of 0.01--0.03).
 \centering
 \caption{Test-set performance of all models (best value per column in bold)}
 \label{tab:results}
-\begin{tabular}{lccccc}
-\toprule
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
 \textbf{Model} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{ROC-AUC} \\
-\midrule
+\hline
 Decision Tree (Baseline) & 0.7260 & 0.4838 & 0.4786 & 0.4812 & 0.6465 \\
+\hline
 Bagging Classifier & 0.7821 & 0.6084 & 0.5027 & 0.5505 & 0.8180 \\
+\hline
 Random Forest & 0.7850 & 0.6179 & 0.4973 & 0.5511 & 0.8253 \\
+\hline
 AdaBoost & 0.7892 & 0.6546 & 0.4358 & 0.5233 & 0.8408 \\
+\hline
 Gradient Boosting & 0.7984 & \textbf{0.6552} & 0.5080 & 0.5723 & 0.8422 \\
+\hline
 Soft Voting Ensemble & \textbf{0.7999} & 0.6513 & \textbf{0.5294} & \textbf{0.5841} & 0.8437 \\
+\hline
 Stacking Ensemble & 0.7991 & 0.6512 & 0.5241 & 0.5807 & \textbf{0.8448} \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -346,14 +372,16 @@ Voting and Stacking meta-ensembles are marginally the highest.
 \centering
 \caption{Speed and accuracy of modern gradient-boosting implementations}
 \label{tab:bonus}
-\begin{tabular}{lcccc}
-\toprule
+\begin{tabular}{|l|c|c|c|c|}
+\hline
 \textbf{Model} & \textbf{Test Acc.} & \textbf{F1-Score} & \textbf{ROC-AUC} & \textbf{Train time (s)} \\
-\midrule
+\hline
 Gradient Boosting (scikit-learn) & 0.7984 & 0.5723 & 0.8422 & $\approx$0.56 \\
+\hline
 XGBoost & 0.7991 & 0.5757 & 0.8451 & $\approx$0.05 \\
+\hline
 HistGradientBoosting & 0.7885 & 0.5656 & 0.8330 & $\approx$0.24 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 \noindent Accuracy is practically identical, but XGBoost trained about ten times faster and HistGradientBoosting about
@@ -401,14 +429,16 @@ also why weak features such as \texttt{gender\_Male} appear in its top 10.
 \centering
 \caption{Churn-risk tiers on the test set (Stacking ensemble probabilities)}
 \label{tab:tiers}
-\begin{tabular}{lccc}
-\toprule
+\begin{tabular}{|l|c|c|c|}
+\hline
 \textbf{Risk tier} & \textbf{Predicted probability} & \textbf{Customers} & \textbf{Actual churn rate} \\
-\midrule
+\hline
 High & $> 0.6$ & 214 & 72.4\% \\
+\hline
 Medium & $0.3$--$0.6$ & 266 & 41.4\% \\
+\hline
 Low & $< 0.3$ & 929 & 11.7\% \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -423,15 +453,5 @@ Low & $< 0.3$ & 929 & 11.7\% \\
 \bibitem{xgb} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. ACM SIGKDD}, 2016, pp. 785--794.
 \bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
 \end{thebibliography}
-
-% ---------- Appendix ----------
-\clearpage
-\appendix
-\section{Source Code}
-The complete Python code, exported from the Jupyter notebook \texttt{telco\_churn\_ensemble\_classification.ipynb}
-(also available as \texttt{scripts/telco\_churn\_ensemble\_classification.py}), is listed below.
-\textbf{Input:} \texttt{data/WA\_Fn-UseC\_-Telco-Customer-Churn.csv}. \textbf{Output:} the tables and figures reported
-above (all figures are saved in \texttt{figures/}).
-\lstinputlisting{../scripts/telco_churn_ensemble_classification.py}
 
 \end{document}
