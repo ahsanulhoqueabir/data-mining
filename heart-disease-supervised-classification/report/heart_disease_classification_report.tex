@@ -1,83 +1,91 @@
 \documentclass[11pt,a4paper]{article}
 
 % ---------- Packages ----------
-\usepackage[margin=2.5cm]{geometry}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs}
 \usepackage{array}
 \usepackage{float}
 \usepackage{caption}
-\usepackage{xcolor}
-\usepackage{listings}
 \usepackage{fancyhdr}
 \usepackage{enumitem}
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 
-\graphicspath{{../figures/}}
-\definecolor{jnublue}{RGB}{31,56,100}
-\definecolor{codebg}{RGB}{248,248,248}
-\hypersetup{colorlinks=true,linkcolor=jnublue,urlcolor=jnublue,citecolor=jnublue}
+\graphicspath{{../figures/}{./}}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.3}
+\setlength{\arrayrulewidth}{0.5pt}
 
-\lstset{
-  language=Python, basicstyle=\ttfamily\scriptsize, backgroundcolor=\color{codebg},
-  keywordstyle=\color{blue!70!black}\bfseries, commentstyle=\color{green!45!black}\itshape,
-  stringstyle=\color{red!60!black}, numbers=left, numberstyle=\tiny\color{gray},
-  frame=single, rulecolor=\color{gray!40}, breaklines=true, showstringspaces=false,
-  tabsize=4, columns=fullflexible, keepspaces=true
-}
-
+% ---------- Header and footer (every page) ----------
 \pagestyle{fancy}
 \fancyhf{}
-\lhead{\small CSE-4107: Data Mining and Machine Learning}
-\rhead{\small Supervised Classification -- Heart Disease}
+\lhead{\small Data Mining and Machine Learning}
+\rhead{\small Ahsanul Hoque Abir}
 \cfoot{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \lhead{\small Data Mining and Machine Learning}
+  \rhead{\small Ahsanul Hoque Abir}
+  \cfoot{\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}}
+\fancypagestyle{cover}{%
+  \fancyhf{}
+  \lhead{\small Data Mining and Machine Learning}
+  \rhead{\small Ahsanul Hoque Abir}
+  \renewcommand{\headrulewidth}{0.4pt}}
 
 \begin{document}
 \sloppy
 
 % ---------- Cover page ----------
 \begin{titlepage}
+\thispagestyle{cover}
 \centering
-\vspace*{0.5cm}
-{\LARGE\bfseries Jagannath University, Dhaka-1100\par}
-\vspace{0.3cm}
+\vspace*{0.6cm}
+\includegraphics[width=3.4cm]{jnu_logo.png}\par
+\vspace{0.7cm}
+{\fontsize{24}{28}\selectfont\scshape Jagannath University\par}
+\vspace{0.25cm}
 {\large Department of Computer Science and Engineering\par}
-\vspace{1.2cm}
-{\large\bfseries Course Code: CSE-4107\par}
-{\large Course Title: Data Mining and Machine Learning\par}
-\vspace{1.5cm}
-\rule{\linewidth}{1pt}\par\vspace{0.4cm}
-{\huge\bfseries\color{jnublue} Supervised Classification Using the\\[0.2cm] Heart Disease Dataset\par}
-\vspace{0.3cm}
-{\large Logistic Regression, K-Nearest Neighbors and Random Forest for Heart Disease Prediction\par}
-\vspace{0.4cm}\rule{\linewidth}{1pt}\par
-\vspace{0.6cm}
-{\Large Assignment Report\par}
+\vspace{0.1cm}
+{\normalsize Dhaka-1100, Bangladesh\par}
+
+\vspace{2.6cm}
+{\small\scshape A\,s\,s\,i\,g\,n\,m\,e\,n\,t\quad R\,e\,p\,o\,r\,t\par}
+\vspace{0.5cm}
+{\fontsize{25}{32}\selectfont\bfseries Supervised Classification Using the\\[0.15cm] Heart Disease Dataset\par}
+\vspace{0.9cm}
+{\large CSE-4107\;\textbar\;Data Mining and Machine Learning\par}
+
 \vfill
-\begin{minipage}[t]{0.49\textwidth}
+\begin{minipage}[t]{0.46\textwidth}
 \raggedright
-{\large\bfseries Submitted To\par}\vspace{0.2cm}
-Dr. Md Manowarul Islam\\
+{\small\scshape Submitted to}\par\vspace{0.25cm}
+{\large\bfseries Dr. Md Manowarul Islam\par}
+\vspace{0.1cm}
 Professor\\
-Dept. of Computer Science and Engineering\\
-Jagannath University, Dhaka-1100
-\end{minipage}\hfill
-\begin{minipage}[t]{0.49\textwidth}
+Department of Computer Science\\ and Engineering\\
+Jagannath University
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.46\textwidth}
 \raggedleft
-{\large\bfseries Submitted By\par}\vspace{0.2cm}
-MD. Ahsanul Hoque Abir\\
+{\small\scshape Submitted by}\par\vspace{0.25cm}
+{\large\bfseries MD. Ahsanul Hoque Abir\par}
+\vspace{0.1cm}
 Student ID: B210305040\\
-Dept. of Computer Science and Engineering\\
-Jagannath University, Dhaka-1100
+Department of Computer Science\\ and Engineering\\
+Jagannath University
 \end{minipage}
-\vfill
-{\large\bfseries Date of Submission: 12 December 2026\par}
-\vspace*{0.5cm}
+
+\vspace{1.8cm}
+{\small\scshape Date of Submission}\par\vspace{0.15cm}
+{\large 12 December 2026\par}
+\vspace*{0.4cm}
 \end{titlepage}
 
 % ---------- Front matter ----------
@@ -127,25 +135,38 @@ All columns are numeric: \texttt{oldpeak} is \texttt{float64} and the rest are \
 \centering
 \caption{Features of the Heart Disease dataset}
 \label{tab:features}
-\begin{tabular}{lp{10.5cm}}
-\toprule
+\begin{tabular}{|l|p{10.5cm}|}
+\hline
 \textbf{Feature} & \textbf{Description} \\
-\midrule
+\hline
 age & Age in years \\
+\hline
 sex & Sex (1 = male, 0 = female) \\
+\hline
 cp & Chest-pain type (0--3, nominal) \\
+\hline
 trestbps & Resting blood pressure (mm Hg) \\
+\hline
 chol & Serum cholesterol (mg/dl) \\
+\hline
 fbs & Fasting blood sugar $>$ 120 mg/dl (1 = true) \\
+\hline
 restecg & Resting electrocardiographic result (0--2, nominal) \\
+\hline
 thalach & Maximum heart rate achieved \\
+\hline
 exang & Exercise-induced angina (1 = yes) \\
+\hline
 oldpeak & ST depression induced by exercise relative to rest \\
+\hline
 slope & Slope of the peak-exercise ST segment (0--2, nominal) \\
+\hline
 ca & Number of major vessels coloured by fluoroscopy (0--4) \\
+\hline
 thal & Thalassemia / perfusion test result (0--3, nominal) \\
+\hline
 target & 0 = No Disease, 1 = Heart Disease \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -196,16 +217,20 @@ separates the classes most clearly.
 \centering
 \caption{Strongest Pearson correlations with the target}
 \label{tab:corr}
-\begin{tabular}{lc@{\hspace{1.5cm}}lc}
-\toprule
+\begin{tabular}{|l|c|l|c|}
+\hline
 \textbf{Feature} & \textbf{$r$} & \textbf{Feature} & \textbf{$r$} \\
-\midrule
+\hline
 exang & $-0.436$ & slope & $+0.344$ \\
+\hline
 cp & $+0.432$ & thal & $-0.343$ \\
+\hline
 oldpeak & $-0.429$ & sex & $-0.284$ \\
+\hline
 thalach & $+0.420$ & age & $-0.221$ \\
+\hline
 ca & $-0.409$ & chol & $-0.081$ \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 \noindent \texttt{exang}, \texttt{cp}, \texttt{oldpeak}, \texttt{thalach} and \texttt{ca} are the strongest individual
@@ -255,16 +280,16 @@ Both Random Forest and KNN were tuned with \texttt{GridSearchCV} using stratifie
 \centering
 \caption{Hyperparameter grids and best results (5-fold CV)}
 \label{tab:grid}
-\begin{tabular}{lp{5.6cm}p{4.2cm}c}
-\toprule
+\begin{tabular}{|l|p{5.6cm}|p{4.2cm}|c|}
+\hline
 \textbf{Model} & \textbf{Search space} & \textbf{Best parameters} & \textbf{CV acc.} \\
-\midrule
+\hline
 Random Forest & n\_estimators $\in\{50,100,200,300\}$, max\_depth $\in\{$None$,3,5,7,10\}$, min\_samples\_leaf $\in\{1,2,4\}$
   & n\_estimators = 200, max\_depth = 5, min\_samples\_leaf = 1 & 0.8588 \\
-\addlinespace
+\hline
 KNN & n\_neighbors $\in\{1,3,\dots,31\}$, metric $\in\{$euclidean, manhattan, minkowski$\}$, weights $\in\{$uniform, distance$\}$
   & n\_neighbors = 9, metric = manhattan, weights = uniform & 0.8338 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -281,16 +306,20 @@ KNN & n\_neighbors $\in\{1,3,\dots,31\}$, metric $\in\{$euclidean, manhattan, mi
 \centering
 \caption{Test-set performance of all models (61 patients; best value per column in bold)}
 \label{tab:results}
-\begin{tabular}{lccccc}
-\toprule
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
 \textbf{Model} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{ROC-AUC} \\
-\midrule
+\hline
 Logistic Regression & \textbf{0.8197} & 0.8056 & \textbf{0.8788} & \textbf{0.8406} & \textbf{0.8972} \\
+\hline
 K-Nearest Neighbors & 0.7869 & 0.7778 & 0.8485 & 0.8116 & 0.8220 \\
+\hline
 Random Forest (Baseline) & 0.7541 & 0.7500 & 0.8182 & 0.7826 & 0.8777 \\
+\hline
 Tuned Random Forest & 0.8033 & 0.7838 & \textbf{0.8788} & 0.8286 & 0.8831 \\
+\hline
 Tuned KNN & \textbf{0.8197} & \textbf{0.8235} & 0.8485 & 0.8358 & 0.8804 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -326,14 +355,16 @@ critical metric. If necessary, the decision threshold can be lowered to raise re
 \centering
 \caption{Test accuracy with and without standardisation}
 \label{tab:scaling}
-\begin{tabular}{lcc}
-\toprule
+\begin{tabular}{|l|c|c|}
+\hline
 \textbf{Model} & \textbf{Unscaled} & \textbf{Scaled} \\
-\midrule
+\hline
 Logistic Regression & 0.8361 & 0.8197 \\
+\hline
 K-Nearest Neighbors & 0.6230 & 0.7869 \\
+\hline
 Random Forest (Baseline) & 0.7213 & 0.7541 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 \noindent Scaling is essential for the distance-based KNN (+16.4 percentage points). Without it, large-range features
@@ -353,21 +384,30 @@ by a single patient. Their differences reflect randomness on a very small test s
 \centering
 \caption{Top 10 features of the Random Forest and Logistic Regression models}
 \label{tab:imp}
-\begin{tabular}{clc@{\hspace{1.2cm}}lc}
-\toprule
+\begin{tabular}{|c|l|c|l|c|}
+\hline
 \textbf{Rank} & \textbf{RF feature} & \textbf{Importance} & \textbf{LR feature} & \textbf{Coefficient} \\
-\midrule
+\hline
 1 & cp\_0 & 0.1256 & ca & $-0.815$ \\
+\hline
 2 & thalach & 0.1106 & sex & $-0.769$ \\
+\hline
 3 & ca & 0.0941 & thalach & $+0.699$ \\
+\hline
 4 & thal\_2 & 0.0798 & cp\_0 & $-0.553$ \\
+\hline
 5 & oldpeak & 0.0790 & cp\_2 & $+0.443$ \\
+\hline
 6 & age & 0.0779 & exang & $-0.424$ \\
+\hline
 7 & chol & 0.0763 & thal\_3 & $-0.347$ \\
+\hline
 8 & trestbps & 0.0693 & oldpeak & $-0.340$ \\
+\hline
 9 & thal\_3 & 0.0609 & trestbps & $-0.317$ \\
+\hline
 10 & exang & 0.0501 & cp\_3 & $+0.315$ \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table}
 
@@ -413,14 +453,5 @@ of ischaemia) and \texttt{exang}. Cholesterol and fasting blood sugar contribute
 \bibitem{esl} T. Hastie, R. Tibshirani and J. Friedman, \emph{The Elements of Statistical Learning}, 2nd ed., Springer, 2009.
 \bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
 \end{thebibliography}
-
-% ---------- Appendix ----------
-\clearpage
-\appendix
-\section{Source Code}
-The complete Python code, exported from the notebook \texttt{heart\_disease\_classification.ipynb}
-(also available as \texttt{scripts/heart\_disease\_classification.py}). \textbf{Input:} \texttt{data/heart.csv}.
-\textbf{Output:} the tables and figures reported above (saved in \texttt{figures/}).
-\lstinputlisting{../scripts/heart_disease_classification.py}
 
 \end{document}
