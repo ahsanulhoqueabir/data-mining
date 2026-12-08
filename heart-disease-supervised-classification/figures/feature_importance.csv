@@ -1,0 +1,11 @@
+,RF feature,RF importance,LR feature,LR coefficient
+1,cp_0,0.1256,ca,-0.8147
+2,thalach,0.1106,sex,-0.769
+3,ca,0.0941,thalach,0.699
+4,thal_2,0.0798,cp_0,-0.5531
+5,oldpeak,0.079,cp_2,0.4429
+6,age,0.0779,exang,-0.4244
+7,chol,0.0763,thal_3,-0.3473
+8,trestbps,0.0693,oldpeak,-0.3395
+9,thal_3,0.0609,trestbps,-0.3171
+10,exang,0.0501,cp_3,0.3152

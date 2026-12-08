@@ -1,0 +1,435 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+\definecolor{jnublue}{RGB}{31,56,100}
+\definecolor{codebg}{RGB}{248,248,248}
+\hypersetup{colorlinks=true,linkcolor=jnublue,urlcolor=jnublue,citecolor=jnublue}
+
+\lstset{
+  language=Python, basicstyle=\ttfamily\scriptsize, backgroundcolor=\color{codebg},
+  keywordstyle=\color{blue!70!black}\bfseries, commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{red!60!black}, numbers=left, numberstyle=\tiny\color{gray},
+  frame=single, rulecolor=\color{gray!40}, breaklines=true, showstringspaces=false,
+  tabsize=4, columns=fullflexible, keepspaces=true
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CSE-4107: Data Mining and Machine Learning}
+\rhead{\small Hierarchical \& DBSCAN Clustering -- Wholesale}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+\sloppy
+
+% ---------- Cover page ----------
+\begin{titlepage}
+\centering
+\vspace*{0.5cm}
+{\LARGE\bfseries Jagannath University, Dhaka-1100\par}
+\vspace{0.3cm}
+{\large Department of Computer Science and Engineering\par}
+\vspace{1.2cm}
+{\large\bfseries Course Code: CSE-4107\par}
+{\large Course Title: Data Mining and Machine Learning\par}
+\vspace{1.5cm}
+\rule{\linewidth}{1pt}\par\vspace{0.4cm}
+{\huge\bfseries\color{jnublue} Hierarchical \& DBSCAN Clustering Using\\[0.2cm] the Wholesale Customers Dataset\par}
+\vspace{0.3cm}
+{\large Density-Based vs.\ Hierarchical Segmentation of Wholesale Buyers\par}
+\vspace{0.4cm}\rule{\linewidth}{1pt}\par
+\vspace{0.6cm}
+{\Large Assignment Report\par}
+\vfill
+\begin{minipage}[t]{0.49\textwidth}
+\raggedright
+{\large\bfseries Submitted To\par}\vspace{0.2cm}
+Dr. Md Manowarul Islam\\
+Professor\\
+Dept. of Computer Science and Engineering\\
+Jagannath University, Dhaka-1100
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\raggedleft
+{\large\bfseries Submitted By\par}\vspace{0.2cm}
+MD. Ahsanul Hoque Abir\\
+Student ID: B210305040\\
+Dept. of Computer Science and Engineering\\
+Jagannath University, Dhaka-1100
+\end{minipage}
+\vfill
+{\large\bfseries Date of Submission: 17 December 2026\par}
+\vspace*{0.5cm}
+\end{titlepage}
+
+% ---------- Front matter ----------
+\pagenumbering{roman}
+\begin{abstract}
+\noindent
+Knowing which kinds of customers buy what allows a wholesale distributor to plan stock, pricing and sales effort. This
+report applies Agglomerative Hierarchical Clustering (Ward linkage) and DBSCAN to the Wholesale Customers dataset
+(440 clients, six annual-spending categories). The spending data are heavily right-skewed (skewness 2.6--11.2), so a
+\texttt{log1p} transformation followed by standardisation was applied before computing Euclidean distances. The Ward
+dendrogram's largest vertical gap suggests two clusters. The next two gaps (for $k=3$ and $k=4$) are virtually tied,
+and $k = 3$ was selected for its interpretability and higher silhouette (0.255). The three segments are
+Hotels/Restaurants/Cafés (262 clients, Fresh/Frozen-heavy), Retail Supermarkets (125 clients, Grocery/Milk/Detergents
+-heavy, highest total spend) and Small Specialty Stores (53 clients, lowest spend). DBSCAN was tested with twelve
+parameter pairs. On these data it finds no separate dense segments but acts as an outlier detector: with
+$\varepsilon = 1.5$ and \texttt{min\_samples} $= 10$ it identifies one core market and 48 atypical clients (10.9\%).
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ---------- 1 Introduction ----------
+\section{Introduction}
+\subsection{Background}
+Customer segmentation groups clients with similar behaviour so that each group can be served appropriately. Because no
+labels exist, segmentation is an \emph{unsupervised} learning problem. Hierarchical clustering builds a full tree of
+nested groupings, while density-based clustering (DBSCAN) finds dense regions and labels sparse points as noise. The
+two methods make very different assumptions, and comparing them on real data shows how each behaves.
+
+\subsection{Objective}
+The objective of this assignment is to apply Agglomerative Hierarchical Clustering and DBSCAN to the Wholesale
+Customers dataset (UCI / Kaggle) to uncover distinct purchasing segments across product categories, and to compare
+density-based with hierarchical grouping behaviour.
+
+\subsection{Tools}
+Python~3 in a Google Colab-compatible Jupyter Notebook, using \texttt{pandas}, \texttt{numpy}, \texttt{scipy},
+\texttt{scikit-learn}, \texttt{matplotlib} and \texttt{seaborn}.
+
+% ---------- 2 Dataset ----------
+\section{Dataset Description (Task 1)}
+The file \texttt{Wholesale customers data.csv} contains \textbf{440 samples} and \textbf{8 features}, all of type
+\texttt{int64} (Table~\ref{tab:features}). The six spending columns are annual expenditures in monetary units (m.u.).
+
+\begin{table}[H]
+\centering
+\caption{Features of the Wholesale Customers dataset}
+\label{tab:features}
+\begin{tabular}{lp{10cm}}
+\toprule
+\textbf{Feature} & \textbf{Description} \\
+\midrule
+Channel & 1 = Horeca (Hotel/Restaurant/Café), 2 = Retail \\
+Region & 1 = Lisbon, 2 = Oporto, 3 = Other \\
+Fresh & Annual spending on fresh products \\
+Milk & Annual spending on milk products \\
+Grocery & Annual spending on grocery products \\
+Frozen & Annual spending on frozen products \\
+Detergents\_Paper & Annual spending on detergents and paper products \\
+Delicassen & Annual spending on delicatessen products \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------- 3 EDA ----------
+\section{Exploratory Data Analysis (Task 2)}
+\subsection{Data quality}
+There are no missing values and no duplicate records. The descriptive statistics show means far above the medians and
+very large maxima (for example, Fresh has a median of 8,504 but a maximum of 112,151), which indicates strong right skew.
+
+\subsection{Distributions and outliers}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{spending_distributions.png}
+\caption{Histograms (top) and boxplots (bottom) of the six spending categories}
+\label{fig:dist}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Skewness and number of IQR outliers per spending feature}
+\label{tab:skew}
+\begin{tabular}{lcccccc}
+\toprule
+ & \textbf{Fresh} & \textbf{Milk} & \textbf{Grocery} & \textbf{Frozen} & \textbf{Det.\_Paper} & \textbf{Delicassen} \\
+\midrule
+Skewness & 2.56 & 4.05 & 3.59 & 5.91 & 3.63 & 11.15 \\
+IQR outliers & 20 & 28 & 24 & 43 & 30 & 27 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\noindent All six categories have long right tails and many outliers: a few very large clients spend far more than the
+typical client.
+
+\subsection{Grocery vs.\ Detergents\_Paper}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{grocery_vs_detergents.png}
+\caption{Scatter plot of Grocery vs.\ Detergents\_Paper spending, coloured by Channel}
+\label{fig:scatter}
+\end{figure}
+Grocery and Detergents\_Paper are very strongly correlated (Pearson $r = 0.92$). Retail clients occupy the upper-right
+region of the plot, buying a lot of both, while Horeca clients concentrate near the origin. Milk is also correlated with
+Grocery ($r = 0.73$) and with Detergents\_Paper ($r = 0.66$); together these three categories form a typical
+``retail basket''.
+
+% ---------- 4 Preprocessing ----------
+\section{Data Preprocessing (Task 3)}
+\begin{enumerate}[noitemsep]
+  \item \textbf{Feature selection}: \texttt{Channel} and \texttt{Region} are categorical identifiers and were excluded,
+        so that clustering reflects only spending behaviour. \texttt{Channel} is used afterwards to validate the
+        clusters.
+  \item \textbf{Log transformation}: $x' = \log(1 + x)$ (\texttt{np.log1p}) was applied to the six spending features.
+  \item \textbf{Standardisation}: \texttt{StandardScaler} was applied to the log-transformed features (mean 0,
+        standard deviation 1).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Skewness before and after the log transformation}
+\label{tab:logskew}
+\begin{tabular}{lcccccc}
+\toprule
+ & \textbf{Fresh} & \textbf{Milk} & \textbf{Grocery} & \textbf{Frozen} & \textbf{Det.\_Paper} & \textbf{Delicassen} \\
+\midrule
+Raw & 2.561 & 4.054 & 3.587 & 5.908 & 3.632 & 11.152 \\
+\texttt{log1p} & $-1.575$ & $-0.224$ & $-0.675$ & $-0.353$ & $-0.236$ & $-1.092$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{before_after_preprocessing.png}
+\caption{Feature distributions before (left) and after (right) log transformation and scaling}
+\label{fig:prep}
+\end{figure}
+
+\subsection{Why log transformation and scaling are necessary}
+Both Ward clustering and DBSCAN rely on the Euclidean distance $d(x,x') = \sqrt{\sum_j (x_j - x'_j)^2}$.
+\begin{itemize}[noitemsep]
+  \item \textbf{Without scaling}, the features with the largest variance (Fresh, Grocery) would dominate the distance,
+        and small-scale features such as Delicassen would barely count. Standardisation gives every category equal
+        weight.
+  \item \textbf{Without the log transform}, the right-skewed distributions place a handful of huge clients far from
+        everyone else. Ward linkage then spends clusters on isolated outliers or distorts the large groups, and no single
+        $\varepsilon$ suits DBSCAN: dense regions merge into one cluster while sparse regions become noise. The log
+        compresses large values, makes the distributions nearly symmetric and measures \emph{relative} differences
+        (e.g.\ spending twice as much), which is also more meaningful commercially.
+\end{itemize}
+
+% ---------- 5 Hierarchical ----------
+\section{Agglomerative Hierarchical Clustering (Task 4)}
+\subsection{Ward linkage and dendrogram}
+Agglomerative clustering starts with every client as its own cluster and repeatedly merges the closest pair, giving 439
+merges for 440 clients. \textbf{Ward's method} merges the pair of clusters whose union causes the smallest increase in
+the total within-cluster sum of squares, which tends to produce compact, similarly sized groups. The linkage matrix was
+computed with \texttt{scipy.cluster.hierarchy.linkage(method='ward')}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{dendrogram_full.png}
+\caption{Full Ward dendrogram of the 440 wholesale customers}
+\label{fig:dendro}
+\end{figure}
+
+\subsection{Choosing the number of clusters}
+The optimal number of clusters is found by locating the longest vertical distance in the dendrogram that is not
+crossed by any horizontal merge line and cutting the tree there. Table~\ref{tab:gaps} lists the vertical gap for each
+candidate cut, together with the silhouette score.
+
+\begin{table}[H]
+\centering
+\caption{Vertical gaps between successive merge heights and silhouette scores}
+\label{tab:gaps}
+\begin{tabular}{ccccc}
+\toprule
+\textbf{$k$} & \textbf{Upper merge} & \textbf{Lower merge} & \textbf{Vertical gap} & \textbf{Silhouette} \\
+\midrule
+2 & 35.233 & 24.452 & \textbf{10.780} & 0.2585 \\
+3 & 24.452 & 20.468 & 3.985 & 0.2547 \\
+4 & 20.468 & 16.473 & 3.995 & 0.2021 \\
+5 & 16.473 & 15.085 & 1.388 & 0.2025 \\
+6 & 15.085 & 13.854 & 1.231 & 0.1707 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Taken strictly, the largest gap indicates $k = 2$, a split that essentially separates Horeca-like from Retail-like
+buyers. Below this level, the gaps for $k = 3$ (3.985) and $k = 4$ (3.995) are practically tied and clearly larger than
+all remaining gaps (at most 2.27). Within this tie, $k = 3$ is the more parsimonious cut, and its silhouette is much
+higher than that of $k = 4$ (0.255 vs.\ 0.202) and almost equal to that of $k = 2$ (0.259). It also separates an
+additional, commercially meaningful segment and matches the three-segment structure that the assignment asks to
+profile. \textbf{$k = 3$ was therefore selected}, with the cut at height $\approx 22.46$ (Figure~\ref{fig:cut}).
+\texttt{AgglomerativeClustering(n\_clusters=3, linkage='ward')} produced clusters of 262, 53 and 125 clients.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{dendrogram_cut.png}
+\caption{Truncated dendrogram (last 30 merges) with the selected cut for $k = 3$}
+\label{fig:cut}
+\end{figure}
+
+% ---------- 6 DBSCAN ----------
+\section{DBSCAN Clustering (Task 5)}
+DBSCAN labels a point as a \emph{core point} if at least \texttt{min\_samples} points (including itself) lie within
+radius $\varepsilon$. Clusters are formed by density-connected core points and their neighbours, and all remaining
+points are labelled noise ($-1$). A $k$-distance plot (Figure~\ref{fig:kdist}) guided the range of $\varepsilon$, and
+twelve combinations were evaluated (Table~\ref{tab:dbscan}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{k_distance.png}
+\caption{$k$-distance plot for $k = 5$ and $k = 10$ (dotted lines: $\varepsilon = 1.0, 1.5, 2.0$)}
+\label{fig:kdist}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{DBSCAN parameter experiments}
+\label{tab:dbscan}
+\begin{tabular}{cccccc}
+\toprule
+\textbf{$\varepsilon$} & \textbf{min\_samples} & \textbf{Clusters} & \textbf{Noise points} & \textbf{Noise \%} & \textbf{Cluster sizes} \\
+\midrule
+0.50 & 5 & 1 & 435 & 98.86 & 5 \\
+0.50 & 10 & 0 & 440 & 100.00 & -- \\
+0.75 & 5 & 4 & 281 & 63.86 & 141, 5, 5, 8 \\
+0.75 & 10 & 3 & 385 & 87.50 & 31, 14, 10 \\
+1.00 & 5 & 1 & 124 & 28.18 & 316 \\
+1.00 & 10 & 1 & 170 & 38.64 & 270 \\
+1.25 & 5 & 1 & 70 & 15.91 & 370 \\
+1.25 & 10 & 1 & 84 & 19.09 & 356 \\
+1.50 & 5 & 1 & 41 & 9.32 & 399 \\
+\textbf{1.50} & \textbf{10} & \textbf{1} & \textbf{48} & \textbf{10.91} & \textbf{392} \\
+2.00 & 5 & 1 & 12 & 2.73 & 428 \\
+2.00 & 10 & 1 & 16 & 3.64 & 424 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Increasing $\varepsilon$ enlarges each neighbourhood, so more points become core or border points: noise falls and
+clusters merge. Increasing \texttt{min\_samples} makes the core condition stricter and raises the noise fraction. The
+log-scaled spending data form one continuous dense cloud with scattered outliers rather than separate dense islands.
+For the suggested $\varepsilon$ values (1.0--2.0), DBSCAN therefore always finds a single cluster. Several clusters
+appear only at $\varepsilon = 0.75$, where 64--88\% of the clients are discarded as noise, which is not useful.
+
+\textbf{Selected parameters: $\varepsilon = 1.5$, \texttt{min\_samples} $= 10$}. These give one core cluster of 392
+clients and 48 noise points (10.9\%). This setting uses DBSCAN as an \emph{outlier detector}: about one in ten clients
+is flagged as atypical. The noise clients spend more on average in every category (e.g.\ Delicassen 2,757 vs.\ 1,374
+m.u.). \texttt{min\_samples} $= 10$ (roughly twice the dimensionality) keeps the density criterion stable. Both the
+hierarchical and the DBSCAN labels were added to the original dataset (\texttt{figures/wholesale\_with\_clusters.csv}).
+
+% ---------- 7 Visualisation ----------
+\section{Cluster Visualisation (Task 6)}
+The six scaled features were projected onto two principal components with \texttt{PCA(n\_components=2)}, solely for
+visualisation. PC1 and PC2 explain 44.1\% and 27.2\% of the variance (71.3\% in total).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{pca_clusters.png}
+\caption{PCA projection of the hierarchical (left) and DBSCAN (right) cluster assignments; DBSCAN noise shown as black crosses}
+\label{fig:pca}
+\end{figure}
+
+\noindent In the hierarchical plot, Cluster 0 lies on the left and Cluster 2 on the right of PC1, which is mainly a
+Grocery/Milk/Detergents axis, while Cluster 1 lies at low PC2 values. In the DBSCAN plot, the dense central cloud forms
+the single cluster and the peripheral clients are marked as noise.
+
+% ---------- 8 Analysis ----------
+\section{Cluster Analysis (Task 7)}
+\begin{table}[H]
+\centering
+\caption{Average annual spending (m.u.) per hierarchical cluster, with cluster size and channel mix}
+\label{tab:profile}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+\textbf{Cluster} & \textbf{Avg Fresh} & \textbf{Avg Milk} & \textbf{Avg Grocery} & \textbf{Avg Frozen} &
+\textbf{Avg Det.\_Paper} & \textbf{Avg Delicassen} & \textbf{Clients} & \textbf{Horeca} & \textbf{Retail} \\
+\midrule
+Cluster 0 & \textbf{15,016.1} & 3,389.9 & 3,674.0 & \textbf{4,187.9} & 616.8 & 1,552.8 & 262 & 95.8\% & 4.2\% \\
+Cluster 1 & 3,914.0 & 5,223.0 & 8,657.9 & 1,198.4 & 3,474.1 & 190.5 & 53 & 50.9\% & 49.1\% \\
+Cluster 2 & 9,107.8 & \textbf{11,083.0} & \textbf{16,616.9} & 1,527.3 & \textbf{7,377.0} & \textbf{2,032.2} & 125 & 16.0\% & 84.0\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{hc_spending_mix.png}
+\caption{Share of average spending per category within each hierarchical cluster}
+\label{fig:mix}
+\end{figure}
+
+\paragraph{Business profiles.}
+\begin{itemize}[noitemsep]
+  \item \textbf{Cluster 0: Hotels/Restaurants/Cafés (HoReCa).} The highest spending on Fresh and Frozen products and low
+        spending on Grocery, Milk and Detergents\_Paper; 96\% of these clients belong to the Horeca channel. They buy raw
+        and frozen ingredients for cooking. This is the largest segment (262 clients).
+  \item \textbf{Cluster 2: Retail Supermarkets.} The highest spending on Grocery, Milk, Detergents\_Paper and Delicassen,
+        and the largest average total (47,744 m.u.); 84\% are Retail. They buy packaged goods for resale.
+  \item \textbf{Cluster 1: Small Specialty / Convenience Stores.} The lowest total spending (22,658 m.u.), with almost no
+        Fresh, Frozen or Delicassen (190 m.u.) purchases; their budget goes mainly to Grocery and Detergents\_Paper.
+        The channel mix is balanced (51/49): small shops, kiosks and cafés buying a limited range of dry goods.
+\end{itemize}
+
+% ---------- 9 Conclusion ----------
+\section{Conclusion}
+\begin{itemize}
+  \item \textbf{Performance on skewed data.} Without the log transformation and scaling, both algorithms would be
+        dominated by a few huge clients. After preprocessing, \textbf{Ward hierarchical clustering} produced clear,
+        commercially meaningful segments that agree well with the true channel (Cluster 0: 96\% Horeca, Cluster 2:
+        84\% Retail), even though \texttt{Channel} was not used. \textbf{DBSCAN} could not separate segments in this
+        continuous-density data. Instead it separated a core market from about 11\% atypical clients, so it is better
+        suited to \emph{anomaly detection} than to segmentation here.
+  \item \textbf{Number of clusters and DBSCAN parameters.} The dendrogram's largest gap indicates two clusters. The next
+        gaps for $k = 3$ and $k = 4$ are tied, and $k = 3$ was chosen for its higher silhouette (0.255) and
+        interpretability. In DBSCAN, small $\varepsilon$ turns nearly every point into noise and large $\varepsilon$
+        merges everything into one cluster, while larger \texttt{min\_samples} increases noise.
+        $\varepsilon = 1.5$ with \texttt{min\_samples} $= 10$ offered a balanced 10.9\% noise rate.
+  \item \textbf{Segment characteristics.} HoReCa buyers (Fresh/Frozen-oriented), Retail supermarkets
+        (Grocery/Milk/Detergents-oriented, highest total spend) and small specialty stores (low spend, dry goods).
+  \item \textbf{Business use.} \emph{Inventory allocation}: increase cold-chain capacity and fresh/frozen stock in depots
+        serving HoReCa areas, and hold bulk grocery, dairy and detergent stock for retail supply.
+        \emph{Bulk discount tiers}: volume-based discounts and long-term contracts for the high-spending retail segment,
+        recurring fresh/frozen delivery bundles for HoReCa, and low minimum-order mixed baskets for small stores.
+        \emph{Sales outreach}: dedicated account managers and campaigns per segment, for example cross-selling
+        delicatessen products to HoReCa and upselling small stores. Clients that DBSCAN flags as outliers deserve
+        individual review as potential key accounts or as unusual ordering patterns.
+\end{itemize}
+
+% ---------- References ----------
+\begin{thebibliography}{9}
+\bibitem{uci} M. Cardoso, ``Wholesale customers,'' UCI Machine Learning Repository, 2014, \url{https://doi.org/10.24432/C5030X}.
+\bibitem{kaggle} ``Wholesale customers data set,'' Kaggle, \url{https://www.kaggle.com/datasets/binovi/wholesale-customers-data-set}.
+\bibitem{ward} J. H. Ward Jr., ``Hierarchical grouping to optimize an objective function,'' \emph{J. American Statistical Association}, vol. 58, no. 301, pp. 236--244, 1963.
+\bibitem{dbscan} M. Ester, H.-P. Kriegel, J. Sander and X. Xu, ``A density-based algorithm for discovering clusters in large spatial databases with noise,'' in \emph{Proc. KDD}, 1996, pp. 226--231.
+\bibitem{rousseeuw} P. J. Rousseeuw, ``Silhouettes: A graphical aid to the interpretation and validation of cluster analysis,'' \emph{J. Computational and Applied Mathematics}, vol. 20, pp. 53--65, 1987.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+% ---------- Appendix ----------
+\clearpage
+\appendix
+\section{Source Code}
+The complete Python code, exported from the notebook \texttt{wholesale\_customers\_clustering.ipynb}
+(also available as \texttt{scripts/wholesale\_customers\_clustering.py}). \textbf{Input:}
+\texttt{data/Wholesale customers data.csv}. \textbf{Output:} the tables and figures reported above (saved in
+\texttt{figures/}).
+\lstinputlisting{../scripts/wholesale_customers_clustering.py}
+
+\end{document}

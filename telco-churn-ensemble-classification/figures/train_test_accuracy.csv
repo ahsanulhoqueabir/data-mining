@@ -1,0 +1,10 @@
+Model,Train Accuracy,Test Accuracy,Gap (Train-Test),Training Time (s)
+Decision Tree (Baseline),0.998,0.726,0.272,0.02
+Bagging Classifier,0.998,0.7821,0.2159,1.373
+Random Forest,0.998,0.785,0.2131,0.21
+AdaBoost,0.7993,0.7892,0.01,0.361
+Gradient Boosting,0.8252,0.7984,0.0267,0.558
+Soft Voting Ensemble,0.901,0.7999,0.1011,0.718
+Stacking Ensemble,0.8282,0.7991,0.029,1.989
+XGBoost,0.8209,0.7991,0.0218,0.049
+HistGradientBoosting,0.8766,0.7885,0.0881,0.235

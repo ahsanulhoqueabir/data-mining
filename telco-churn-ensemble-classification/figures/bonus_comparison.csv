@@ -1,0 +1,3 @@
+Model,Accuracy,Precision,Recall,F1-Score,ROC-AUC
+XGBoost,0.7991,0.6553,0.5134,0.5757,0.8451
+HistGradientBoosting,0.7885,0.6218,0.5187,0.5656,0.833
